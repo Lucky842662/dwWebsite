@@ -35,6 +35,7 @@ export function Header() {
   const botLineRef = useRef<HTMLSpanElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const burgerTlRef = useRef<gsap.core.Timeline | null>(null);
+  const menuAnimTlRef = useRef<gsap.core.Timeline | null>(null);
 
   // Build hamburger ↔ X timeline once
   useGSAP(() => {
@@ -91,25 +92,35 @@ export function Header() {
     };
   }, [open]);
 
-  // Stagger reveal of menu links on open
-  useGSAP(
-    () => {
-      const menuEl = menuRef.current;
-      if (!menuEl || !open) return;
-      const reduced = prefersReducedMotion();
-      const items = menuEl.querySelectorAll<HTMLElement>("[data-menu-item]");
-      if (reduced) {
-        gsap.set(items, { y: 0, opacity: 1 });
-        return;
-      }
-      gsap.fromTo(
+  // Build menu open/close animation once (panel slide + item stagger)
+  useGSAP(() => {
+    const menuEl = menuRef.current;
+    if (!menuEl) return;
+    const reduced = prefersReducedMotion();
+    const d = reduced ? 0 : 1;
+
+    gsap.set(menuEl, { autoAlpha: 0, y: -20 });
+
+    const items = menuEl.querySelectorAll<HTMLElement>("[data-menu-item]");
+    gsap.set(items, { y: 32, opacity: 0 });
+
+    menuAnimTlRef.current = gsap
+      .timeline({ paused: true })
+      .to(menuEl, { autoAlpha: 1, y: 0, duration: 0.38 * d || 0.01, ease: "power3.out" })
+      .to(
         items,
-        { y: 24, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.4, ease: "power2.out", stagger: 0.05 },
+        { y: 0, opacity: 1, duration: 0.4 * d || 0.01, ease: "power2.out", stagger: 0.06 * d },
+        "-=0.18",
       );
-    },
-    { dependencies: [open] },
-  );
+  });
+
+  // Drive panel animation
+  useEffect(() => {
+    const tl = menuAnimTlRef.current;
+    if (!tl) return;
+    if (open) tl.play();
+    else tl.reverse();
+  }, [open]);
 
   // Focus trap inside menu when open
   useEffect(() => {
@@ -257,27 +268,54 @@ export function Header() {
         role="dialog"
         aria-modal="true"
         aria-label="Mobile navigation"
-        hidden={!open}
-        className="md:hidden fixed inset-0 z-40 bg-ink text-paper p-8 pt-24 flex flex-col"
+        aria-hidden={!open}
+        className="md:hidden fixed inset-0 z-40 bg-ink text-paper flex flex-col overflow-y-auto"
       >
-        <nav aria-label="Mobile" className="flex flex-col gap-6 mt-8">
-          {NAV_ITEMS.map((item) => (
+        {/* spacer = header height */}
+        <div className="h-16 shrink-0" />
+
+        <div className="flex flex-col flex-1 px-6 py-6 justify-between">
+          <nav aria-label="Mobile" className="flex flex-col gap-2">
+            {NAV_ITEMS.map((item) => {
+              const active =
+                pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  data-menu-item
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "font-display font-semibold text-[clamp(28px,8vw,40px)] leading-tight not-italic py-2 border-b border-paper/10",
+                    "transition-[font-style,color] duration-200 ease-out",
+                    "hover:italic hover:text-accent",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
+                    active ? "text-accent" : "text-paper",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* CTA at bottom */}
+          <div className="mt-8 shrink-0" data-menu-item>
             <Link
-              key={item.href}
-              href={item.href}
-              data-menu-item
+              href="/contact"
               onClick={() => setOpen(false)}
               className={cn(
-                "font-display font-semibold text-[32px] leading-none not-italic",
-                "transition-[font-style,color] duration-200 ease-out",
-                "hover:italic hover:text-accent",
+                "flex items-center justify-center w-full h-12 px-5",
+                "bg-paper text-ink text-sm font-medium font-body",
+                "transition-colors duration-200 ease-out hover:bg-accent hover:text-paper",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
               )}
             >
-              {item.label}
+              Book a 20-min call →
             </Link>
-          ))}
-        </nav>
+          </div>
+        </div>
       </div>
     </>
   );
