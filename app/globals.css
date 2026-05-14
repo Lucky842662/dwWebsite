@@ -1,0 +1,118 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* Prevent horizontal overflow at all breakpoints */
+    overflow-x: hidden;
+  }
+  body {
+    @apply bg-paper text-ink font-body antialiased;
+    overflow-x: hidden;
+    /* Improve text rendering on all platforms */
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection {
+    @apply bg-ink text-paper;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-paper;
+  }
+  /* Ensure all focus-visible elements get a visible ring for keyboard accessibility */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #FF4D1C;
+    outline-offset: 2px;
+  }
+}
+
+/* GPU acceleration for elements that animate via GSAP or CSS transforms */
+@layer utilities {
+  .gpu {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+  /* Isolation for independently-updating UI sections */
+  .contain-layout {
+    contain: layout style;
+  }
+}
+
+/* Ensure CSS animations that appear before GSAP initialises don't flash */
+.animate-spin,
+.animate-pulse,
+.animate-bounce {
+  animation-fill-mode: both;
+}
+
+/* Perf: isolate paint/layout for static banner sections */
+.section-contain {
+  contain: layout style paint;
+}
+
+/* Prevent images from shifting layout before they load */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Ensure no element breaks horizontal overflow */
+*, *::before, *::after {
+  min-width: 0;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: #0a0a0a;
+  border: 0;
+  border-radius: 0;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #0a0a0a transparent;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.lenis,
+  html.lenis body {
+    overflow: auto !important;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
